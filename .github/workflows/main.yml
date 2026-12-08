@@ -1,0 +1,85 @@
+name: Extract repository ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - render-discord-call-v2.zip
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP safely
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import stat
+
+          archive = Path("render-discord-call-v2.zip")
+          destination = Path("extracted")
+
+          if not archive.is_file():
+              raise SystemExit(f"ZIP archive not found: {archive}")
+
+          destination.mkdir(parents=True, exist_ok=True)
+          root = destination.resolve()
+
+          with ZipFile(archive) as zipped:
+              members = zipped.infolist()
+
+              for member in members:
+                  name = member.filename
+                  path = PurePosixPath(name)
+
+                  if (
+                      path.is_absolute()
+                      or "\\" in name
+                      or any(part == ".." for part in path.parts)
+                      or (path.parts and ":" in path.parts[0])
+                  ):
+                      raise SystemExit(f"Unsafe path in ZIP: {name!r}")
+
+                  mode = member.external_attr >> 16
+                  if stat.S_ISLNK(mode):
+                      raise SystemExit(f"Symlink entry is not allowed: {name!r}")
+
+                  target = (destination / Path(*path.parts)).resolve()
+                  try:
+                      target.relative_to(root)
+                  except ValueError:
+                      raise SystemExit(f"ZIP entry escapes output folder: {name!r}")
+
+              for member in members:
+                  zipped.extract(member, destination)
+
+          print(f"Extracted {len(members)} ZIP entries into {destination}/")
+          PY
+
+      - name: Commit extracted files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all extracted/
+
+          if git diff --cached --quiet; then
+            echo "No extracted-file changes to commit."
+            exit 0
+          fi
+
+          git commit -m "Extract repository ZIP"
+          git push
