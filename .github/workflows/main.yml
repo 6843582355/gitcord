@@ -1,0 +1,50 @@
+name: Extract repository ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract ZIP safely
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          archive="render-discord-call-v2.zip"
+          destination="extracted"
+
+          if [[ ! -f "$archive" ]]; then
+            echo "ZIP archive not found: $archive" >&2
+            exit 1
+          fi
+
+          while IFS= read -r entry; do
+            if [[ "$entry" == /* || "$entry" == *"../"* ]]; then
+              echo "Unsafe path in ZIP: $entry" >&2
+              exit 1
+            fi
+          done < <(unzip -Z1 "$archive")
+
+          mkdir -p "$destination"
+          unzip -o "$archive" -d "$destination"
+
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add extracted/
+          
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+
+          git commit -m "Extract repository ZIP"
+          git push
