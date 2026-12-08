@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - render-discord-call-v2.zip
+      - render-discord-call-v3.zip
 
 permissions:
   contents: write
