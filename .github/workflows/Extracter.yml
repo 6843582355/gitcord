@@ -1,0 +1,126 @@
+name: Extract repository ZIP files
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP files safely
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import os
+          import stat
+
+          repository = Path.cwd()
+          output = repository / "extracted"
+          archives = []
+
+          for directory, dirs, files in os.walk(repository):
+              current = Path(directory)
+              dirs[:] = [
+                  name for name in dirs
+                  if name != ".git" and (current / name) != output
+              ]
+
+              for name in files:
+                  candidate = current / name
+                  if candidate.suffix.lower() == ".zip":
+                      archives.append(candidate)
+
+          if not archives:
+              print("No ZIP files found.")
+              raise SystemExit(0)
+
+          for archive in sorted(archives):
+              relative_archive = archive.relative_to(repository)
+              destination = (
+                  output
+                  / relative_archive.parent
+                  / relative_archive.stem
+              )
+              destination.mkdir(parents=True, exist_ok=True)
+              root = destination.resolve()
+
+              with ZipFile(archive) as zipped:
+                  members = zipped.infolist()
+
+                  total_size = sum(member.file_size for member in members)
+                  if total_size > 1_073_741_824:
+                      raise SystemExit(
+                          f"Archive exceeds 1 GiB uncompressed: "
+                          f"{relative_archive}"
+                      )
+
+                  for member in members:
+                      name = member.filename
+                      path = PurePosixPath(name)
+
+                      if (
+                          path.is_absolute()
+                          or "\\" in name
+                          or any(part == ".." for part in path.parts)
+                          or (path.parts and ":" in path.parts[0])
+                      ):
+                          raise SystemExit(
+                              f"Unsafe path in {relative_archive}: "
+                              f"{name!r}"
+                          )
+
+                      mode = member.external_attr >> 16
+                      if stat.S_ISLNK(mode):
+                          raise SystemExit(
+                              f"Symlink entry is not allowed in "
+                              f"{relative_archive}: {name!r}"
+                          )
+
+                      target = (
+                          destination / Path(*path.parts)
+                      ).resolve()
+
+                      try:
+                          target.relative_to(root)
+                      except ValueError:
+                          raise SystemExit(
+                              f"ZIP entry escapes its output directory: "
+                              f"{name!r}"
+                          )
+
+                  for member in members:
+                      zipped.extract(member, destination)
+
+              print(
+                  f"Extracted {relative_archive} into "
+                  f"{destination.relative_to(repository)}/"
+              )
+          PY
+
+      - name: Commit extracted files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all extracted/
+
+          if git diff --cached --quiet; then
+            echo "No extracted-file changes to commit."
+            exit 0
+          fi
+
+          git commit -m "Extract repository ZIP files"
+          git push
