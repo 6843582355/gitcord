@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CordCall — Browser Voice, Video & Chat</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Server Rail -->
+    <nav class="server-rail">
+      <div class="server-icon active" title="CordCall">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2C6.48 2 2 6.03 2 11c0 2.87 1.5 5.43 3.84 7.08L5 22l4.38-2.19c.85.12 1.72.19 2.62.19 5.52 0 10-4.03 10-9s-4.48-9-10-9z"/>
+        </svg>
+      </div>
+    </nav>
+
+    <!-- Open Calls Sidebar -->
+    <aside class="channels-sidebar">
+      <div class="sidebar-header">
+        <span>Open Calls</span>
+        <button id="btnNewCall" class="icon-btn" title="Create New Call">+</button>
+      </div>
+
+      <div id="newCallBox" class="new-call-box hidden">
+        <input id="newCallInput" type="text" placeholder="Call name..." maxlength="24" />
+        <button id="btnCreateCall">Create</button>
+      </div>
+
+      <div id="callsList" class="calls-list"></div>
+
+      <!-- Bottom User Status -->
+      <div class="user-panel">
+        <div class="user-avatar" id="selfAvatar">G</div>
+        <div class="user-meta">
+          <input id="selfNameInput" class="self-name-input" type="text" maxlength="20" title="Click to change your name" />
+          <div class="user-status" id="connectionStatus">Connected</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Call Stage -->
+    <main class="stage-area">
+      <header class="stage-header">
+        <div class="stage-title">
+          <span class="vol-icon">🔊</span>
+          <h1 id="currentRoomTitle">General</h1>
+          <span class="badge" id="peerCountBadge">1 in call</span>
+        </div>
+        <button id="btnToggleChat" class="header-btn active">💬 Chat</button>
+      </header>
+
+      <!-- Permission / Error Banner -->
+      <div id="mediaAlert" class="media-alert hidden">
+        <span id="mediaAlertText"></span>
+        <button id="btnCloseAlert" class="alert-close">✕</button>
+      </div>
+
+      <!-- Video & Participant Grid -->
+      <div id="videoGrid" class="video-grid"></div>
+
+      <!-- Bottom Media Controls -->
+      <footer class="controls-dock">
+        <button id="btnMic" class="ctrl-btn" title="Enable / Mute Microphone">
+          <span class="ctrl-icon" id="micIcon">🎤</span>
+          <span class="ctrl-label" id="micLabel">Enable Mic</span>
+        </button>
+
+        <button id="btnCam" class="ctrl-btn" title="Enable / Stop Camera">
+          <span class="ctrl-icon" id="camIcon">📷</span>
+          <span class="ctrl-label" id="camLabel">Enable Cam</span>
+        </button>
+
+        <button id="btnScreen" class="ctrl-btn" title="Share Your Screen">
+          <span class="ctrl-icon">🖥️</span>
+          <span class="ctrl-label" id="screenLabel">Share Screen</span>
+        </button>
+
+        <button id="btnScreenSettings" class="ctrl-btn secondary" title="Screen Share Quality Options">
+          <span class="ctrl-icon">⚙️</span>
+          <span class="ctrl-label">Quality</span>
+        </button>
+      </footer>
+    </main>
+
+    <!-- Right Chat Panel -->
+    <aside id="chatPanel" class="chat-panel">
+      <div class="chat-header">
+        <span># <span id="chatRoomName">general</span>-chat</span>
+      </div>
+      <div id="chatMessages" class="chat-messages"></div>
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" type="text" placeholder="Message #general..." autocomplete="off" />
+        <button type="submit">Send</button>
+      </form>
+    </aside>
+  </div>
+
+  <!-- Screen Share Quality Modal -->
+  <div id="qualityModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Screen Share Settings</h2>
+        <button id="btnCloseModal" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <span>Resolution</span>
+          <select id="screenRes">
+            <option value="1280x720">720p (HD - Smooth)</option>
+            <option value="1920x1080" selected>1080p (Full HD)</option>
+            <option value="2560x1440">1440p (2K Sharp Text)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Frame Rate</span>
+          <select id="screenFps">
+            <option value="15">15 FPS (Slides / Docs)</option>
+            <option value="30" selected>30 FPS (Standard)</option>
+            <option value="60">60 FPS (Video / Gaming)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Max Bitrate</span>
+          <select id="screenBitrate">
+            <option value="1500000">1.5 Mbps (Data Saver)</option>
+            <option value="3500000" selected>3.5 Mbps (Balanced)</option>
+            <option value="8000000">8.0 Mbps (High Quality)</option>
+          </select>
+        </label>
+
+        <label class="checkbox-field">
+          <input type="checkbox" id="screenAudio" checked />
+          <span>Share tab / system audio (when supported by browser)</span>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button id="btnSaveAndShare" class="primary-btn">Apply & Start Screen Share</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

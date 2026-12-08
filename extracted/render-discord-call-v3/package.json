@@ -1,0 +1,16 @@
+{
+  "name": "render-discord-call",
+  "version": "3.0.0",
+  "description": "Simple, working WebRTC browser calling and chat app for Render",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0 <25.0.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
